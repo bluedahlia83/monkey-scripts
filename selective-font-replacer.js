@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Selective Font Replacer
 // @namespace    local
-// @version      1.2.2
-// @description  대상 폰트를 유니코드 기반 문자별 폰트 분할해서 교체
+// @version      2.0.0
+// @description  대상 폰트를 로컬 폰트 조합으로 교체 및 웹폰트 차단
 // @author       bluedahlia83
 // @match        *://*/*
 // @run-at       document-start
@@ -11,151 +11,159 @@
 
 "use strict";
 
-const FALLBACK = "MixedCJK";
-const STYLE_ID = "selective-font-replacer-fallback";
+const CONFIG = {
+  fallbackFamily: "MixedCJK",
+  // 교체 및 웹폰트 차단 대상 목록
+  targetFonts: [
+    "Yu Gothic",
+    "Yu Gothic Medium",
+    "游ゴシック",
+    "游ゴシック Medium",
+    "Segoe UI",
+    "Roboto",
+    "Arial",
+    "Helvetica",
+    "Tahoma",
+    "Verdana",
+    "Apple SD Gothic Neo",
+    "Meiryo",
+    "メイリオ",
+    "새굴림",
+    "돋움",
+    "돋움체",
+    "Dotum",
+    "DotumChe",
+    "굴림",
+    "굴림체",
+    "Gulim",
+    "GulimChe",
+    "바탕",
+    "바탕체",
+    "Batang",
+    "BatangChe",
+    "맑은 고딕",
+    "malgun",
+    "Malgun Gothic",
+    "SpotifyMixUI",
+    "Motiva Sans",
+  ],
+  // 우선순위 위 -> 아래 (최상단이 가장 먼저 적용)
+  localFontGroups: [
+    // 라틴 (최우선)
+    {
+      "300": "UbuntuSans-Regular",
+      "400": "UbuntuSans-Medium",
+      "500": "UbuntuSans-SemiBold",
+      "600": "UbuntuSans-Bold",
+      "700": "UbuntuSans-Bold",
+      "800": "UbuntuSans-ExtraBold",
+    },
+    // 일본어
+    {
+      "300": "circle-mplus-1c-Regular",
+      "400": "circle-mplus-1c-Medium",
+      "500": "circle-mplus-1c-Medium",
+      "600": "circle-mplus-1c-Bold",
+      "700": "circle-mplus-1c-Bold",
+      "800": "circle-mplus-1c-Heavy",
+    },
+    // 한국어
+    {
+      "300": "Pretendard-Regular",
+      "400": "Pretendard-Medium",
+      "500": "Pretendard-SemiBold",
+      "600": "Pretendard-Bold",
+      "700": "Pretendard-Bold",
+      "800": "Pretendard-ExtraBold",
+    },
+    // 최종 폴백
+    {
+      "300": "NotoSansCJKjp-Regular",
+      "400": "NotoSansCJKjp-Medium",
+      "500": "NotoSansCJKjp-Medium",
+      "600": "NotoSansCJKjp-Bold",
+      "700": "NotoSansCJKjp-Bold",
+      "800": "NotoSansCJKjp-Black",
+    },
+  ],
+};
 
-const TARGET_FONTS = [
-  "Yu Gothic",
-  "Yu Gothic Medium",
-  "游ゴシック",
-  "游ゴシック Medium",
-  "Segoe UI",
-  "Roboto",
-  "Arial",
-  "Helvetica",
-  "Tahoma",
-  "Verdana",
-  "Apple SD Gothic Neo",
-  "Meiryo",
-  "メイリオ",
-  "새굴림",
-  "돋움",
-  "돋움체",
-  "Dotum",
-  "DotumChe",
-  "굴림",
-  "굴림체",
-  "Gulim",
-  "GulimChe",
-  "바탕",
-  "바탕체",
-  "Batang",
-  "BatangChe",
-  "맑은 고딕",
-  "malgun",
-  "Malgun Gothic",
-  "SpotifyMixUI",
-  "Motiva Sans",
-];
+const normalize = (name) =>
+  String(name ?? "").replace(/^["']|["']$/g, "").trim().toLowerCase();
 
-const SEGMENTS = [
-  // 1. 알파벳 및 기본 구두점
-  {
-    regular: ["Ubuntu-R", "Ubuntu"],
-    bold: ["Ubuntu-B"],
-    unicodeRange: [
-      "U+0020-052F",
-      "U+1E00-22FF",
-      "U+2C60-2C7F",
-      "U+2DE0-2DFF",
-      "U+A640-A69F",
-    ].join(", "),
-  },
-  // 2. 일본어 폰트 범위
-  {
-    regular: ["migu-1c-regular", "Migu 1C"],
-    bold: ["migu-1c-bold"],
-    unicodeRange: [
-      "U+2300-25FF",
-      "U+2600-27BF",
-      "U+3000-312F",
-      "U+3190-33FF",
-      "U+3400-4DBF",
-      "U+4E00-9FFF",
-      "U+F900-FAFF",
-      "U+FF00-FFEF",
-      "U+20000-2A6DF",
-    ].join(", "),
-  },
-  // 3. 한글
-  {
-    regular: ["Noto-Sans-KR", "Noto Sans KR"],
-    bold: ["Noto-Sans-KR-Bold"],
-    unicodeRange: [
-      "U+1100-11FF",
-      "U+3130-318F",
-      "U+A960-A97F",
-      "U+AC00-D7FF",
-    ].join(", "),
-  },
-  // 4. 기타 문자
-  {
-    regular: ["NotoSansCJKjp-Regular", "Noto Sans CJK JP"],
-    bold: ["NotoSansCJKjp-Bold"],
-    unicodeRange: [
-      "U+0530-10FF",
-      "U+1200-1DFF",
-      "U+27C0-2AFF",
-      "U+2C00-2C5F",
-      "U+2C80-2DDF",
-      "U+2E00-2FFF",
-      "U+4DC0-4DFF",
-      "U+A000-A63F",
-      "U+A6A0-A95F",
-      "U+A980-ABFF",
-      "U+FB00-FEFF",
-      "U+FFF0-1F2FF",
-      "U+1FB00-1FFFF",
-      "U+2A6E0-10FFFF",
-    ].join(", "),
-  },
-];
+const toLocalSrc = (entry) =>
+  (Array.isArray(entry) ? entry : [entry])
+    .map((name) => `local("${name}")`)
+    .join(", ");
 
-const WEIGHTS = ["300", "400", "500", "600", "700"];
+const allTargets = [...CONFIG.targetFonts, CONFIG.fallbackFamily];
+const blockedSet = new Set(allTargets.map(normalize));
 
-const toSource = (names) => names.map((n) => `local("${n}")`).join(", ");
-const normalize = (name) => name.replace(/^["']|["']$/g, "").toLowerCase();
-const targets = new Map([...TARGET_FONTS, FALLBACK].map((name) => [normalize(name), name]));
-
-// JS로 동적 등록되는 대상 웹폰트 차단
-const OrigFontFace = window.FontFace;
-window.FontFace = new Proxy(OrigFontFace, {
-  construct(target, [family, ...rest], newTarget) {
-    if (targets.has(normalize(String(family)))) family = "__blocked__";
-    return Reflect.construct(target, [family, ...rest], newTarget);
-  },
-});
-
-// font-weight별로 source 문자열을 생성 (Bold의 경우 Regular로 폴백)
-const SOURCES = SEGMENTS.flatMap(({ regular, bold, unicodeRange }) =>
-  WEIGHTS.map((weight) => ({
-    source: toSource(Number(weight) <= 500 ? regular : [...bold, ...regular]),
-    weight,
-    unicodeRange,
-  }))
-);
-
-// 대상 폰트에 대해 유니코드 범위별로 FontFace 등록
-targets.forEach((family) => {
-  for (const { source, weight, unicodeRange } of SOURCES) {
-    document.fonts.add(new OrigFontFace(family, source, { weight, unicodeRange, display: "block" }));
-  }
-});
-
-// 기본 폰트 패밀리 설정
-function addFallback() {
-  if (!document.documentElement || document.getElementById(STYLE_ID)) {
-    return;
-  }
-  const style = document.createElement("style");
-  style.id = STYLE_ID;
-  style.textContent = `body { font-family: "${FALLBACK}", "Noto Sans CJK JP", "Segoe UI Symbol", "Segoe UI Emoji", system-ui, sans-serif; }`;
-  document.documentElement.appendChild(style);
+// 1. JS 동적 웹폰트(FontFace) 생성 및 등록 차단
+if (typeof window.FontFace === "function") {
+  window.FontFace = new Proxy(window.FontFace, {
+    construct(target, args, newTarget) {
+      if (args.length > 0 && blockedSet.has(normalize(args[0]))) {
+        args[0] = "__blocked__";
+      }
+      return Reflect.construct(target, args, newTarget);
+    }
+  });
+}
+if (document.fonts && typeof document.fonts.add === "function") {
+  const origAdd = document.fonts.add.bind(document.fonts);
+  document.fonts.add = (fontFace) => {
+    if (fontFace && blockedSet.has(normalize(fontFace.family))) {
+      return document.fonts;
+    }
+    return origAdd(fontFace);
+  };
 }
 
-// DOMContentLoaded 전에 실행되면 document.documentElement가 아직 없을 수 있음
-if (document.documentElement) {
-  addFallback();
-} else {
-  document.addEventListener("DOMContentLoaded", addFallback, { once: true });
-}
+// CSS 문자열 생성 (CSS 스펙상 뒤에 선언된 @font-face가 우선하므로 배열 역순 순회)
+const buildCssText = () => {
+  const rules = [];
+  const reversedGroups = [...CONFIG.localFontGroups].reverse();
+
+  for (const family of allTargets) {
+    for (const group of reversedGroups) {
+      for (const [weight, entry] of Object.entries(group)) {
+        rules.push(
+          `@font-face{font-family:"${family}";src:${toLocalSrc(entry)};font-weight:${weight};font-display:block;}`
+        );
+      }
+    }
+  }
+
+  rules.push(
+    `body{font-family:"${CONFIG.fallbackFamily}","Segoe UI Symbol","Segoe UI Emoji",system-ui,sans-serif;}`
+  );
+
+  return rules.join("\n");
+};
+
+// 스타일 태그 주입 및 CSS 우선순위 유지를 위해 <html> 최하단 고정
+const styleEl = document.createElement("style");
+styleEl.id = "selective-font-replacer";
+styleEl.textContent = buildCssText();
+
+const ensureBottom = () => {
+  const root = document.documentElement;
+  if (root && root.lastElementChild !== styleEl) {
+    root.appendChild(styleEl);
+  }
+};
+
+const observer = new MutationObserver(ensureBottom);
+
+let retries = 0;
+const startObserving = () => {
+  if (document.documentElement) {
+    ensureBottom();
+    // <html> 직계 자식 변경만 감시
+    observer.observe(document.documentElement, { childList: true });
+  } else if (retries++ < 100) { // 빈 페이지나 특수한 XML 문서에서 무한 대기 방지 (최대 약 1.6초)
+    requestAnimationFrame(startObserving);
+  }
+};
+startObserving();
