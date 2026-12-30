@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Selective Font Replacer
 // @namespace    local
-// @version      2.0.1
+// @version      2.0.2
 // @description  대상 폰트를 로컬 폰트로 교체 및 웹폰트 차단
 // @author       bluedahlia83
 // @match        *://*/*
@@ -47,6 +47,8 @@ const CONFIG = {
     "SpotifyMixUI",
     "Motiva Sans",
     "Toss Product Sans",
+    "Noto Sans KR",
+    "Noto Sans JP",
   ],
   // 우선순위 위 -> 아래 (최상단이 가장 먼저 적용)
   localFontGroups: [
