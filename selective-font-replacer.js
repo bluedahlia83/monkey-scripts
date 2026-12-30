@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Selective Font Replacer
 // @namespace    local
-// @version      2.0.0
-// @description  대상 폰트를 로컬 폰트 조합으로 교체 및 웹폰트 차단
+// @version      2.0.1
+// @description  대상 폰트를 로컬 폰트로 교체 및 웹폰트 차단
 // @author       bluedahlia83
 // @match        *://*/*
 // @run-at       document-start
@@ -46,45 +46,58 @@ const CONFIG = {
     "Malgun Gothic",
     "SpotifyMixUI",
     "Motiva Sans",
+    "Toss Product Sans",
   ],
   // 우선순위 위 -> 아래 (최상단이 가장 먼저 적용)
   localFontGroups: [
-    // 라틴 (최우선)
+    // CJK 통합 폰트
     {
-      "300": "UbuntuSans-Regular",
-      "400": "UbuntuSans-Medium",
-      "500": "UbuntuSans-SemiBold",
-      "600": "UbuntuSans-Bold",
-      "700": "UbuntuSans-Bold",
-      "800": "UbuntuSans-ExtraBold",
+      "100": "!UCPN_CJK-Regular",
+      "200": "!UCPN_CJK-Regular",
+      "300": "!UCPN_CJK-Regular",
+      "400": "!UCPN_CJK-Medium",
+      "500": "!UCPN_CJK-Medium",
+      "600": "!UCPN_CJK-Medium",
+      "700": "!UCPN_CJK-Bold",
+      "800": "!UCPN_CJK-Bold",
+      "900": "!UCPN_CJK-Bold",
     },
-    // 일본어
-    {
-      "300": "circle-mplus-1c-Regular",
-      "400": "circle-mplus-1c-Medium",
-      "500": "circle-mplus-1c-Medium",
-      "600": "circle-mplus-1c-Bold",
-      "700": "circle-mplus-1c-Bold",
-      "800": "circle-mplus-1c-Heavy",
-    },
-    // 한국어
-    {
-      "300": "Pretendard-Regular",
-      "400": "Pretendard-Medium",
-      "500": "Pretendard-SemiBold",
-      "600": "Pretendard-Bold",
-      "700": "Pretendard-Bold",
-      "800": "Pretendard-ExtraBold",
-    },
-    // 최종 폴백
-    {
-      "300": "NotoSansCJKjp-Regular",
-      "400": "NotoSansCJKjp-Medium",
-      "500": "NotoSansCJKjp-Medium",
-      "600": "NotoSansCJKjp-Bold",
-      "700": "NotoSansCJKjp-Bold",
-      "800": "NotoSansCJKjp-Black",
-    },
+    // // 라틴 (최우선)
+    // {
+    //   "300": "UbuntuSans-Regular",
+    //   "400": "UbuntuSans-Medium",
+    //   "500": "UbuntuSans-SemiBold",
+    //   "600": "UbuntuSans-Bold",
+    //   "700": "UbuntuSans-Bold",
+    //   "800": "UbuntuSans-ExtraBold",
+    // },
+    // // 일본어
+    // {
+    //   "300": "circle-mplus-1c-Regular",
+    //   "400": "circle-mplus-1c-Medium",
+    //   "500": "circle-mplus-1c-Medium",
+    //   "600": "circle-mplus-1c-Bold",
+    //   "700": "circle-mplus-1c-Bold",
+    //   "800": "circle-mplus-1c-Heavy",
+    // },
+    // // 한국어
+    // {
+    //   "300": ["IBMPlexSansKR", "Pretendard-Regular"],
+    //   "400": ["IBMPlexSansKR-Medm", "Pretendard-Medium"],
+    //   "500": ["IBMPlexSansKR-SmBld", "Pretendard-SemiBold"],
+    //   "600": ["IBMPlexSansKR-Bold", "Pretendard-Bold"],
+    //   "700": ["IBMPlexSansKR-Bold", "Pretendard-Bold"],
+    //   "800": ["IBMPlexSansKR-Bold", "Pretendard-ExtraBold"],
+    // },
+    // // 최종 폴백
+    // {
+    //   "300": "NotoSansCJKjp-Regular",
+    //   "400": "NotoSansCJKjp-Medium",
+    //   "500": "NotoSansCJKjp-Medium",
+    //   "600": "NotoSansCJKjp-Bold",
+    //   "700": "NotoSansCJKjp-Bold",
+    //   "800": "NotoSansCJKjp-Black",
+    // },
   ],
 };
 
