@@ -135,7 +135,7 @@ def build_single_weight(cfg):
 
     # 3. 데이터 추출
     base_glyphs, base_metrics, base_cmap = extract_glyph_data(f4_clean, 1000, is_otf=True)
-    g3, m3, c3 = extract_glyph_data(f3_clean, 1060, is_otf=False, y_offset=5)
+    g3, m3, c3 = extract_glyph_data(f3_clean, 1060, is_otf=False, y_offset=25)
     g2, m2, c2 = extract_glyph_data(f2_clean, 1000, is_otf=False)
     g1, m1, c1 = extract_glyph_data(f1_clean, 1000, is_otf=False)
 
